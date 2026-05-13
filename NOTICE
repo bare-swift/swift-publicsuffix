@@ -4,5 +4,18 @@ Copyright (c) 2026 The bare-swift Project Authors.
 This product is licensed under the Apache License, Version 2.0, with LLVM
 exceptions. See LICENSE for details.
 
-This product includes software derived from the Rust crate `(none)`.
-See (none) for the original sources and license.
+This product includes the Mozilla Public Suffix List (PSL) data, embedded
+in Sources/PublicSuffix/PSLData.swift. The PSL data is copied verbatim
+(minus comments and blank lines) from:
+
+    https://publicsuffix.org/list/public_suffix_list.dat
+
+The PSL data is licensed under the Mozilla Public License, version 2.0:
+
+    https://mozilla.org/MPL/2.0/
+
+The surrounding Swift code is clean-room and licensed under Apache 2.0
+with LLVM exceptions.
+
+This product does NOT wrap or depend on any external compression, crypto,
+or networking library — the lookup algorithm is implemented in pure Swift.
