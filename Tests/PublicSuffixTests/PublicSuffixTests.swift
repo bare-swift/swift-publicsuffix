@@ -70,3 +70,85 @@ struct PSLParserTests {
         #expect(table["edu"] == .normal)
     }
 }
+
+@Suite("PSL longestMatch algorithm")
+struct PSLLongestMatchTests {
+    /// Tiny test table covering the spec's behaviors.
+    static let testTable: [String: Rule] = [
+        "com": .normal,
+        "uk": .normal,
+        "co.uk": .normal,
+        "jp": .normal,
+        "kobe.jp": .normal,
+        "*.kobe.jp": .wildcard,
+        "!city.kobe.jp": .exception,
+        "*.ck": .wildcard,
+        "!www.ck": .exception,
+    ]
+
+    @Test("normal rule, single label")
+    func normalSingleLabel() {
+        let result = PSL.longestMatch(labels: ["example", "com"], table: Self.testTable)
+        #expect(result == ["com"])
+    }
+
+    @Test("normal rule, two labels (co.uk)")
+    func normalTwoLabels() {
+        let result = PSL.longestMatch(labels: ["www", "example", "co", "uk"], table: Self.testTable)
+        #expect(result == ["co", "uk"])
+    }
+
+    @Test("matching the suffix itself")
+    func matchSuffixItself() {
+        let result = PSL.longestMatch(labels: ["co", "uk"], table: Self.testTable)
+        #expect(result == ["co", "uk"])
+    }
+
+    @Test("no rule matches → default rule * (TLD only)")
+    func defaultRule() {
+        let result = PSL.longestMatch(labels: ["foo", "xyz"], table: Self.testTable)
+        #expect(result == ["xyz"])
+    }
+
+    @Test("single label, no match → default rule (TLD only)")
+    func singleLabelNoMatch() {
+        let result = PSL.longestMatch(labels: ["localhost"], table: Self.testTable)
+        #expect(result == ["localhost"])
+    }
+
+    @Test("wildcard rule (*.kobe.jp) matches foo.kobe.jp")
+    func wildcardMatch() {
+        let result = PSL.longestMatch(labels: ["something", "foo", "kobe", "jp"], table: Self.testTable)
+        #expect(result == ["foo", "kobe", "jp"])
+    }
+
+    @Test("exception (!city.kobe.jp) overrides wildcard")
+    func exceptionMatch() {
+        let result = PSL.longestMatch(labels: ["area", "city", "kobe", "jp"], table: Self.testTable)
+        #expect(result == ["kobe", "jp"])
+    }
+
+    @Test("exception applied to host that IS the exception")
+    func exceptionDirectMatch() {
+        let result = PSL.longestMatch(labels: ["city", "kobe", "jp"], table: Self.testTable)
+        #expect(result == ["kobe", "jp"])
+    }
+
+    @Test("empty labels → nil")
+    func emptyInput() {
+        let result = PSL.longestMatch(labels: [], table: Self.testTable)
+        #expect(result == nil)
+    }
+
+    @Test("wildcard *.ck overridden by !www.ck exception")
+    func wildcardDoesNotMatchExceptionTarget() {
+        let result = PSL.longestMatch(labels: ["www", "ck"], table: Self.testTable)
+        #expect(result == ["ck"])
+    }
+
+    @Test("wildcard *.ck matches foo.ck without exception")
+    func wildcardMatchesNormal() {
+        let result = PSL.longestMatch(labels: ["site", "foo", "ck"], table: Self.testTable)
+        #expect(result == ["foo", "ck"])
+    }
+}
