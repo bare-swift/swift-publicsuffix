@@ -176,3 +176,78 @@ struct PSLDataSmokeTests {
         #expect(table["!city.kobe.jp"] == .exception)
     }
 }
+
+@Suite("PublicSuffix public API")
+struct PublicSuffixAPITests {
+    @Test("publicSuffix(of:) returns suffix for known TLDs")
+    func basicLookup() {
+        #expect(PublicSuffix.publicSuffix(of: "example.com") == "com")
+        #expect(PublicSuffix.publicSuffix(of: "www.example.co.uk") == "co.uk")
+        #expect(PublicSuffix.publicSuffix(of: "subdomain.example.com") == "com")
+    }
+
+    @Test("publicSuffix(of:) returns the suffix itself when host IS the suffix")
+    func suffixIsSelf() {
+        #expect(PublicSuffix.publicSuffix(of: "co.uk") == "co.uk")
+        #expect(PublicSuffix.publicSuffix(of: "com") == "com")
+    }
+
+    @Test("publicSuffix(of:) returns TLD for unknown suffixes (default rule *)")
+    func defaultRuleApplied() {
+        #expect(PublicSuffix.publicSuffix(of: "localhost") == "localhost")
+        #expect(PublicSuffix.publicSuffix(of: "host.xyznopesuch") == "xyznopesuch")
+    }
+
+    @Test("publicSuffix(of:) is case-insensitive on input")
+    func caseInsensitive() {
+        #expect(PublicSuffix.publicSuffix(of: "Example.COM") == "com")
+        #expect(PublicSuffix.publicSuffix(of: "WWW.EXAMPLE.CO.UK") == "co.uk")
+    }
+
+    @Test("publicSuffix(of:) handles trailing dot (DNS root form)")
+    func trailingDot() {
+        #expect(PublicSuffix.publicSuffix(of: "example.com.") == "com")
+    }
+
+    @Test("publicSuffix(of:) empty input returns nil")
+    func emptyInput() {
+        #expect(PublicSuffix.publicSuffix(of: "") == nil)
+    }
+
+    @Test("registrableDomain(of:) returns suffix + 1 label")
+    func registrableBasic() {
+        #expect(PublicSuffix.registrableDomain(of: "www.example.co.uk") == "example.co.uk")
+        #expect(PublicSuffix.registrableDomain(of: "example.com") == "example.com")
+        #expect(PublicSuffix.registrableDomain(of: "deep.nested.example.com") == "example.com")
+    }
+
+    @Test("registrableDomain(of:) returns nil when host IS the public suffix")
+    func registrableSuffixOnly() {
+        #expect(PublicSuffix.registrableDomain(of: "co.uk") == nil)
+        #expect(PublicSuffix.registrableDomain(of: "com") == nil)
+    }
+
+    @Test("registrableDomain(of:) is case-insensitive")
+    func registrableCaseInsensitive() {
+        #expect(PublicSuffix.registrableDomain(of: "Example.CO.UK") == "example.co.uk")
+    }
+
+    @Test("registrableDomain(of:) empty input returns nil")
+    func registrableEmpty() {
+        #expect(PublicSuffix.registrableDomain(of: "") == nil)
+    }
+
+    @Test("isPublicSuffix(_:)")
+    func isPublicSuffix() {
+        #expect(PublicSuffix.isPublicSuffix("co.uk") == true)
+        #expect(PublicSuffix.isPublicSuffix("com") == true)
+        #expect(PublicSuffix.isPublicSuffix("example.com") == false)
+        #expect(PublicSuffix.isPublicSuffix("") == false)
+    }
+
+    @Test("isPublicSuffix(_:) is case-insensitive")
+    func isPublicSuffixCaseInsensitive() {
+        #expect(PublicSuffix.isPublicSuffix("CO.UK") == true)
+        #expect(PublicSuffix.isPublicSuffix("Com") == true)
+    }
+}
