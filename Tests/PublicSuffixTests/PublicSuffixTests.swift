@@ -251,3 +251,82 @@ struct PublicSuffixAPITests {
         #expect(PublicSuffix.isPublicSuffix("Com") == true)
     }
 }
+
+@Suite("PublicSuffix Mozilla canonical vectors")
+struct PublicSuffixMozillaVectorsTests {
+    /// Subset of <https://github.com/publicsuffix/list/blob/main/tests/test_psl.txt>.
+    /// Each pair is `(input, expected-registrable-domain)`. Nil = no registrable
+    /// domain (host is a public suffix or has no valid match).
+    static let vectors: [(input: String, expected: String?)] = [
+        // Mixed case.
+        ("COM", nil),
+        ("example.COM", "example.com"),
+        ("WwW.example.COM", "example.com"),
+
+        // Unlisted TLD (default rule *).
+        ("example", nil),
+        ("example.example", "example.example"),
+        ("b.example.example", "example.example"),
+        ("a.b.example.example", "example.example"),
+
+        // TLD with only 1 rule.
+        ("biz", nil),
+        ("domain.biz", "domain.biz"),
+        ("b.domain.biz", "domain.biz"),
+        ("a.b.domain.biz", "domain.biz"),
+
+        // TLD with some 2-level rules.
+        ("com", nil),
+        ("example.com", "example.com"),
+        ("b.example.com", "example.com"),
+        ("a.b.example.com", "example.com"),
+        ("uk.com", nil),
+        ("example.uk.com", "example.uk.com"),
+        ("b.example.uk.com", "example.uk.com"),
+        ("a.b.example.uk.com", "example.uk.com"),
+        ("test.ac", "test.ac"),
+
+        // TLD with only 1 (wildcard) rule.
+        ("mm", nil),
+        ("c.mm", nil),
+        ("b.c.mm", "b.c.mm"),
+        ("a.b.c.mm", "b.c.mm"),
+
+        // More complex TLD.
+        ("jp", nil),
+        ("test.jp", "test.jp"),
+        ("www.test.jp", "test.jp"),
+        ("ac.jp", nil),
+        ("test.ac.jp", "test.ac.jp"),
+        ("www.test.ac.jp", "test.ac.jp"),
+        ("kyoto.jp", nil),
+        ("test.kyoto.jp", "test.kyoto.jp"),
+        ("ide.kyoto.jp", nil),
+        ("b.ide.kyoto.jp", "b.ide.kyoto.jp"),
+        ("a.b.ide.kyoto.jp", "b.ide.kyoto.jp"),
+        ("c.kobe.jp", nil),
+        ("b.c.kobe.jp", "b.c.kobe.jp"),
+        ("a.b.c.kobe.jp", "b.c.kobe.jp"),
+
+        // TLD with a wildcard rule and exceptions.
+        ("city.kobe.jp", "city.kobe.jp"),
+        ("www.city.kobe.jp", "city.kobe.jp"),
+
+        // US K12.
+        ("us", nil),
+        ("test.us", "test.us"),
+        ("www.test.us", "test.us"),
+        ("ak.us", nil),
+        ("test.ak.us", "test.ak.us"),
+        ("www.test.ak.us", "test.ak.us"),
+        ("k12.ak.us", nil),
+        ("test.k12.ak.us", "test.k12.ak.us"),
+        ("www.test.k12.ak.us", "test.k12.ak.us"),
+    ]
+
+    @Test("Mozilla canonical vector", arguments: PublicSuffixMozillaVectorsTests.vectors)
+    func vector(_ vec: (input: String, expected: String?)) {
+        let result = PublicSuffix.registrableDomain(of: vec.input)
+        #expect(result == vec.expected, "input='\(vec.input)' expected=\(String(describing: vec.expected)) got=\(String(describing: result))")
+    }
+}
