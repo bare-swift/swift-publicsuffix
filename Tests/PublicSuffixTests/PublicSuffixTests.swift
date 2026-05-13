@@ -152,3 +152,27 @@ struct PSLLongestMatchTests {
         #expect(result == ["foo", "ck"])
     }
 }
+
+@Suite("PSLData smoke")
+struct PSLDataSmokeTests {
+    @Test("PSLData.text is non-empty")
+    func textNonEmpty() {
+        #expect(!PSLData.text.isEmpty)
+        #expect(PSLData.text.count > 100_000)
+    }
+
+    @Test("PSLData.text parses without crashing")
+    func parses() {
+        let table = PSL.parse(PSLData.text)
+        #expect(table.count > 5000)
+        #expect(table["com"] == .normal)
+        #expect(table["co.uk"] == .normal)
+    }
+
+    @Test("PSLData contains known wildcard and exception entries")
+    func knownWildcardsAndExceptions() {
+        let table = PSL.parse(PSLData.text)
+        #expect(table["*.kobe.jp"] == .wildcard)
+        #expect(table["!city.kobe.jp"] == .exception)
+    }
+}
