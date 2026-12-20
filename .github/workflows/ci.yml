@@ -10,5 +10,6 @@ jobs:
   ci:
     uses: bare-swift/bare-swift/.github/workflows/package-ci.yml@main
     with:
+      check-api-stability: true
       docc-target: PublicSuffix
       run-sanitizers: false
