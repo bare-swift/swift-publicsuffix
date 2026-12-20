@@ -7,7 +7,7 @@ Part of the [bare-swift](https://github.com/bare-swift) ecosystem.
 ## Install
 
 ```swift
-.package(url: "https://github.com/bare-swift/swift-publicsuffix.git", from: "0.1.0")
+.package(url: "https://github.com/bare-swift/swift-publicsuffix.git", from: "1.0.0")
 ```
 
 ```swift
@@ -42,12 +42,22 @@ Standard Mozilla PSL algorithm per <https://publicsuffix.org/list/>:
    (`*.foo`) count as one-deeper than `foo`.
 4. If nothing matches, the default rule is `*` (public suffix = TLD).
 
-Input is lowercased; a trailing dot (DNS root form) is stripped.
+Input is lowercased; a trailing dot (DNS root form) is stripped. A leading
+dot means there is no suffix or registrable domain.
 
-## ASCII-only
+## ACE and Unicode labels
 
-v0.1 is ASCII-only. For Unicode hostnames, run swift-idna's `toASCII`
-first (Tranche 13B; lands separately).
+Hosts may use ACE (`xn--`) labels or Unicode labels, and results keep the
+form that was passed in: `www.xn--85x722f.xn--55qx5d.cn` gives
+`xn--85x722f.xn--55qx5d.cn`, and `www.食狮.公司.cn` gives `食狮.公司.cn`.
+Labels are lowercased but not otherwise normalized, so for arbitrary
+Unicode input run [swift-idna](https://github.com/bare-swift/swift-idna)'s
+`toASCII` first.
+
+## Tests
+
+The list's own `tests/test_psl.txt` runs as a test suite (all 78 active
+checks pass), as it does for the `publicsuffix` crate.
 
 ## Dependencies
 
@@ -67,11 +77,11 @@ To refresh from upstream:
 
 (Run when the PSL version changes — typically 1-2x/year.)
 
-## Out of scope for v0.1
+## Out of scope
 
-- **Automated PSL update workflow.** v0.2+ if there's demand.
-- **ICANN vs PRIVATE differentiation.** Treated uniformly in v0.1.
-- **Unicode hostnames.** ASCII-only; compose with swift-idna.
+- **Automated PSL update workflow.** Data refreshes ship as patch releases.
+- **ICANN vs PRIVATE differentiation.** Both sections are treated uniformly.
+- **Unicode normalization.** Compose with swift-idna.
 - **IP address detection.** PSL doesn't apply to IPs; callers handle that.
 
 ## Documentation

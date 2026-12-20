@@ -19,8 +19,9 @@ PublicSuffix.registrableDomain(of: "www.example.co.uk") // "example.co.uk"
 PublicSuffix.isPublicSuffix("co.uk")                    // true
 ```
 
-v0.1 is ASCII-only. For Unicode hostnames, run `swift-idna`'s `toASCII`
-first (Tranche 13B of Phase 13).
+Hosts may use ACE (`xn--`) labels or Unicode labels; results keep the form
+that was passed in. For arbitrary Unicode input, run `swift-idna`'s `toASCII`
+first.
 
 Per [RFC-0018](https://github.com/bare-swift/bare-swift/blob/main/rfcs/0018-phase-13-anchor-internationalization.md),
 this is Tranche 13A of Phase 13's internationalization wave.
