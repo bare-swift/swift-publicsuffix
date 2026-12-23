@@ -330,3 +330,25 @@ struct PublicSuffixMozillaVectorsTests {
         #expect(result == vec.expected, "input='\(vec.input)' expected=\(String(describing: vec.expected)) got=\(String(describing: result))")
     }
 }
+
+@Suite("Hostile input (RFC-0059)")
+struct HostileInputTests {
+    // Matching looked at every suffix of the host, which was quadratic in the
+    // number of labels: a 1 MiB host of one-letter labels took minutes.
+    @Test func manyLabelsAreLinear() {
+        let host = String(repeating: "a.", count: 200_000) + "co.uk"
+        let start = ContinuousClock.now
+        #expect(PublicSuffix.registrableDomain(of: host) == "a.co.uk")
+        #expect(PublicSuffix.publicSuffix(of: host) == "co.uk")
+        #expect(ContinuousClock.now - start < .seconds(10))
+    }
+
+    // Decoding an `xn--` label is quadratic in its length; a label over 63
+    // bytes can't match a rule, so it isn't decoded.
+    @Test func longPunycodeLabelIsNotDecoded() {
+        let host = "a.xn--" + String(repeating: "a", count: 500_000)
+        let start = ContinuousClock.now
+        #expect(PublicSuffix.publicSuffix(of: host) != nil)
+        #expect(ContinuousClock.now - start < .seconds(10))
+    }
+}

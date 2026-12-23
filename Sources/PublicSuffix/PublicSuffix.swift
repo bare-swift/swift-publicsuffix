@@ -26,6 +26,14 @@ public enum PublicSuffix: Sendable {
     /// Parsed PSL table — lazy one-time-init on first access.
     private static let table: [String: Rule] = PSL.parse(PSLData.text)
 
+    /// The most labels in any rule, counting `*` and the `!` label. Only that
+    /// many trailing labels can take part in a match, so only they are
+    /// looked at: without this bound, matching was quadratic in the number
+    /// of labels, and a 1 MiB host took minutes (RFC-0059).
+    private static let maxRuleLabels: Int = table.keys.reduce(1) { longest, key in
+        max(longest, key.utf8.reduce(1) { $0 + ($1 == UInt8(ascii: ".") ? 1 : 0) })
+    }
+
     /// Longest public suffix in `host` per the Mozilla PSL algorithm.
     ///
     /// Empty input or whitespace-only returns `nil`. Input is lowercased
@@ -62,8 +70,10 @@ public enum PublicSuffix: Sendable {
     /// The list's internationalized rules are in Unicode, so `xn--` labels are
     /// decoded for matching; callers slice the labels as given.
     private static func suffixCount(_ labels: [String]) -> Int? {
-        let matchLabels = labels.map { label -> String in
-            guard label.hasPrefix("xn--") else { return label }
+        // A label over 63 bytes is not a DNS label and matches no rule, so
+        // it is not decoded (decoding is quadratic in its length).
+        let matchLabels = labels.suffix(maxRuleLabels).map { label -> String in
+            guard label.hasPrefix("xn--"), label.utf8.count <= 63 else { return label }
             return Punycode.decode(label.dropFirst(4)) ?? label
         }
         return PSL.longestMatch(labels: matchLabels, table: Self.table)?.count
