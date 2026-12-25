@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Lookups are linear in the length of the host. They used to try every suffix of the host, so a 1 MiB host of one-letter labels took minutes; now only as many trailing labels as the longest rule has are looked at, and `xn--` labels over 63 bytes (which match no rule) are not decoded. Results are unchanged. Found by the hostile-input probe ([RFC-0059](https://github.com/bare-swift/bare-swift/blob/main/rfcs/0059-hostile-input-probe.md)).
+
 ## [1.0.0] - 2026-12-20
 
 First stable release under the bare-swift stability policy (docs/stability.md). The public API is unchanged from the last 0.x release.
